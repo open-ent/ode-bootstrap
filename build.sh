@@ -11,6 +11,10 @@ then
   export GROUP_GID=1000
 fi
 
+# Node 26 n'embarque plus corepack et l'image node:26 n'a pas pnpm : on l'installe par npm
+# (préfixe inscriptible quel que soit l'utilisateur) avant chaque commande.
+PNPM_VERSION=9.15.0
+WITH_PNPM="npm install -g --silent --prefix /tmp/pnpm pnpm@$PNPM_VERSION && export PATH=/tmp/pnpm/bin:\$PATH &&"
 
 clean () {
   rm -rf node_modules
@@ -34,30 +38,30 @@ init () {
   sed -i "s/%branch%/${BRANCH_NAME}/" package.json
 
   echo "[init] Install pnpm dependencies..."
-  docker-compose run --rm -u "$USER_UID:$GROUP_GID" node sh -c "pnpm install"
+  docker-compose run --rm -u "$USER_UID:$GROUP_GID" node sh -c "$WITH_PNPM pnpm install"
 }
 
 build () {
   local extras=$1
-  docker-compose run --rm -u "$USER_UID:$GROUP_GID" node sh -c "pnpm run release:build"
+  docker-compose run --rm -u "$USER_UID:$GROUP_GID" node sh -c "$WITH_PNPM pnpm run release:build"
   echo "ode-bootstrap `date +'%d/%m/%Y %H:%M:%S'`" >> dist/version.txt
 }
 
 watch () {
-  docker-compose run --rm -u "$USER_UID:$GROUP_GID" node sh -c "pnpm run dev:watch"
+  docker-compose run --rm -u "$USER_UID:$GROUP_GID" node sh -c "$WITH_PNPM pnpm run dev:watch"
 }
 
 lint () {
-  docker-compose run --rm -u "$USER_UID:$GROUP_GID" node sh -c "pnpm run dev:lint"
+  docker-compose run --rm -u "$USER_UID:$GROUP_GID" node sh -c "$WITH_PNPM pnpm run dev:lint"
 }
 
 lint-fix () {
-  docker-compose run --rm -u "$USER_UID:$GROUP_GID" node sh -c "pnpm run dev:lint-fix"
+  docker-compose run --rm -u "$USER_UID:$GROUP_GID" node sh -c "$WITH_PNPM pnpm run dev:lint-fix"
 }
 
 publish () {
   LOCAL_BRANCH=`echo $GIT_BRANCH | sed -e "s|origin/||g"`
-  docker-compose run --rm -u "$USER_UID:$GROUP_GID" node sh -c "pnpm publish --no-git-checks --tag $LOCAL_BRANCH"
+  docker-compose run --rm -u "$USER_UID:$GROUP_GID" node sh -c "$WITH_PNPM pnpm publish --no-git-checks --tag $LOCAL_BRANCH"
 }
 
 for param in "$@"

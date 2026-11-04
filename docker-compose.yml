@@ -1,6 +1,8 @@
 services:
   node:
-    image: "opendigitaleducation/node:18-alpine-pnpm"
+    # node:26 (Debian) et non node:26-alpine : la dépendance entcore-generic-icons est une
+    # URL git, et l'image alpine n'a pas git.
+    image: "node:26"
     user: "node"
     working_dir: /home/node/app
     network_mode: host
